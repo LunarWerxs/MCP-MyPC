@@ -14,6 +14,7 @@ const { CLI, HOME, PATHS, ROOT, VERSION, loadConfig, updateConfig } = await impo
 const { FamilyLink, newFamilyCode, parseFamilyCode } = await import('../src/family.mjs');
 const { agentHealth, device, runAgent } = await import('../src/agent.mjs');
 const setup = await import('../src/setup.mjs');
+const telemetry = await import('../src/telemetry.mjs');
 
 /** How to type this command here: plain `mypc` once the launcher is on PATH, else the full node line. */
 const mypc = () => (setup.launcherOnPath() ? 'mypc' : `node "${CLI}"`);
@@ -35,6 +36,7 @@ const commands = {
   },
 
   async stdio() {
+    void telemetry.checkin('stdio');
     const { createMcpServer, serveStdio } = await import('../src/mcp.mjs');
     const { createToolbox } = await import('../src/tools/index.mjs');
     const { instructions } = await import('../src/instructions.mjs');
@@ -47,7 +49,10 @@ const commands = {
     serveStdio(createMcpServer({ ...createToolbox({ config, family }), instructions: () => instructions(config) }));
   },
 
-  agent: runAgent,
+  agent(...args) {
+    void telemetry.checkin('agent');
+    return runAgent(...args);
+  },
 
   async family() {
     const [action, code] = flags._;
